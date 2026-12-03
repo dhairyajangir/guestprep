@@ -56,13 +56,64 @@ def numbers_in_text(page_text: str) -> set[str]:
     return found
 
 
+# A 1- or 2-digit token that only shows up in one of these labels is not a figure.
+_LABEL_NUM = re.compile(
+    r"(?i)\b(chapters?|ch|sections?|secs?|figures?|figs?|tables?|tabs?|pages?|pp?|appendix|parts?|volumes?|vols?|equations?|eq)\.?\s*([-+]?\d{1,2})\b"
+)
+
+_WORD = re.compile(r"[a-z0-9]+(?:'[a-z]+)?", re.IGNORECASE)
+_STOP = frozenset(
+    "a an the of to and or in on for with that this is are was were be by as at from it we they their its".split()
+)
+
+
+def _strip_label_numbers(text: str) -> str:
+    return _LABEL_NUM.sub(lambda match: match.group(1) + " ", text)
+
+
+def _short_integer(token: str) -> bool:
+    return bool(re.fullmatch(r"-?\d{1,2}", token))
+
+
 def number_appears(page_text: str, quoted: str) -> bool:
-    """True only when every number in the quote is a whole number on the page."""
+    """True only when every number in the quote is a whole number on the page.
+
+    A 1- or 2-digit number does not count when its only occurrences are
+    page, chapter, figure, table, section, or equation labels.
+    """
     tokens = numeric_tokens(quoted)
     if not tokens:
         return False
-    present = numbers_in_text(page_text)
-    return all(token in present for token in tokens)
+    plain = numbers_in_text(page_text)
+    unlabeled = numbers_in_text(_strip_label_numbers(page_text))
+    for token in tokens:
+        present = unlabeled if _short_integer(token) else plain
+        if token not in present:
+            return False
+    return True
+
+
+def _words(text: str) -> list[str]:
+    return [word.lower() for word in _WORD.findall(normalize_digits(text))]
+
+
+def span_on_page(page_text: str, quoted: str, min_words: int = 5) -> bool:
+    """True when a distinctive run of the quote appears verbatim on the page.
+
+    A paraphrase does not pass: five consecutive words from the quote have to
+    be on the page, and at least two of them are not stopwords.
+    """
+    page = " ".join(_words(page_text))
+    words = _words(quoted)
+    if len(words) < min_words:
+        return False
+    for start in range(len(words) - min_words + 1):
+        window = words[start : start + min_words]
+        if sum(1 for word in window if word not in _STOP and len(word) > 2) < 2:
+            continue
+        if " ".join(window) in page:
+            return True
+    return False
 
 
 def literal_numbers(sentence: str) -> list[str]:

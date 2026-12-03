@@ -28,12 +28,10 @@ async def make_brief(upload: UploadFile = File(...)) -> HTMLResponse:
     suffix = Path(name).suffix.lower()
     if suffix not in {".pdf", ".epub"}:
         return _error("Upload a PDF or an EPUB.")
-    data = await upload.read()
-    if not data:
-        return _error("That file is empty.")
-    if len(data) > _MAX_BYTES:
-        return _error("That file is over 80 MB.")
     try:
+        data = await _read_capped(upload, _MAX_BYTES)
+        if not data:
+            return _error("That file is empty.")
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / f"upload{suffix}"
             path.write_bytes(data)
@@ -43,6 +41,21 @@ async def make_brief(upload: UploadFile = File(...)) -> HTMLResponse:
     except Exception as exc:
         return _error(f"Could not read that file ({exc.__class__.__name__}).")
     return HTMLResponse(render_html(brief))
+
+
+async def _read_capped(upload: UploadFile, limit: int, chunk: int = 1024 * 1024) -> bytes:
+    """Read the upload in chunks and stop once it passes `limit`."""
+    parts: list[bytes] = []
+    total = 0
+    while True:
+        block = await upload.read(chunk)
+        if not block:
+            break
+        total += len(block)
+        if total > limit:
+            raise GuestPrepError("That file is over 80 MB.")
+        parts.append(block)
+    return b"".join(parts)
 
 
 def _error(message: str) -> HTMLResponse:

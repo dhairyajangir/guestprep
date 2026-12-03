@@ -42,7 +42,72 @@ Rules:
 - 3 or 4 limits. Prefer limits from the middle of the work, not only the opening and the ending.
 - Exactly 5 questions. Each question should be askable out loud.
 - Keep every field short enough to fit on one printed page.
+- Copy a distinctive phrase from the notes into the main claim and each limit, so it can be found on the cited page.
 """
+
+# How many map items from one chunk are sent on. The chunk itself is never dropped.
+MAX_ITEMS_PER_CHUNK = 4
+# Compact JSON of one reduce call. Larger note lists are reduced in batches.
+SAFE_NOTES_CHARS = 16_000
+
+_TEXT_REF = {
+    "type": "object",
+    "additionalProperties": False,
+    "properties": {
+        "text": {"type": "string"},
+        "ref": {"type": "string"},
+    },
+    "required": ["text", "ref"],
+}
+
+BRIEF_SCHEMA = {
+    "type": "object",
+    "additionalProperties": False,
+    "properties": {
+        "title": {"type": "string"},
+        "main_claim": {
+            "type": "object",
+            "additionalProperties": False,
+            "properties": {
+                "text": {"type": "string"},
+                "refs": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "minItems": 1,
+                },
+            },
+            "required": ["text", "refs"],
+        },
+        "numbers": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 5,
+            "items": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "value": {"type": "string"},
+                    "point": {"type": "string"},
+                    "ref": {"type": "string"},
+                },
+                "required": ["value", "point", "ref"],
+            },
+        },
+        "limits": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 4,
+            "items": _TEXT_REF,
+        },
+        "questions": {
+            "type": "array",
+            "minItems": 5,
+            "maxItems": 5,
+            "items": _TEXT_REF,
+        },
+    },
+    "required": ["title", "main_claim", "numbers", "limits", "questions"],
+}
 
 # Used only by the stub. The model is asked for admitted limits directly.
 _STUB_LIMITS = (
@@ -90,13 +155,108 @@ def map_chunk(chunk: Chunk) -> dict:
     return data
 
 
-def reduce_notes(notes: list[dict], source_name: str) -> dict:
-    require_model()
-    if use_stub():
-        return stub_reduce(notes, source_name)
-    payload = json.dumps(_compact(notes), ensure_ascii=False)
-    user = f"Source file: {source_name}\n\nNotes:\n{payload}"
-    return _json_call(REDUCE_SYSTEM, user)
+def cap_note(note: dict, max_items: int = MAX_ITEMS_PER_CHUNK) -> dict:
+    """Keep the chunk, but send at most `max_items` claims, numbers, and limits."""
+    return {
+        "index": note.get("index", 0),
+        "refs": list(note.get("refs") or []),
+        "claims": list(note.get("claims") or [])[:max_items],
+        "numbers": list(note.get("numbers") or [])[:max_items],
+        "limits": list(note.get("limits") or [])[:max_items],
+    }
+
+
+def batch_notes(notes: list[dict], max_chars: int = SAFE_NOTES_CHARS) -> list[list[dict]]:
+    """Split notes into batches that each fit in one reduce call.
+
+    Every note is placed in a batch. A note that cannot fit alone raises
+    instead of being dropped.
+    """
+    if max_chars < 1:
+        raise ValueError("max_chars must be positive")
+    batches: list[list[dict]] = []
+    current: list[dict] = []
+    for note in notes:
+        if _dump_len([note]) > max_chars:
+            raise GuestPrepError(
+                "One chunk's notes exceed the reduce limit. Refusing to drop that chunk."
+            )
+        if current and _dump_len(current + [note]) > max_chars:
+            batches.append(current)
+            current = []
+        current.append(note)
+    if current:
+        batches.append(current)
+    return batches
+
+
+def reduce_notes(
+    notes: list[dict],
+    source_name: str,
+    *,
+    feedback: str | None = None,
+    call=None,
+    max_chars: int = SAFE_NOTES_CHARS,
+) -> dict:
+    capped = [cap_note(note) for note in notes]
+    if call is None and use_stub():
+        return stub_reduce(capped, source_name)
+    if call is None:
+        require_model()
+    caller = call or (lambda payload, name: _model_reduce(payload, name, feedback))
+    return _reduce_batched(capped, source_name, caller, max_chars)
+
+
+def _reduce_batched(notes: list[dict], source_name: str, caller, max_chars: int) -> dict:
+    batches = batch_notes(notes, max_chars)
+    if len(batches) == 1:
+        return caller(_compact(batches[0]), source_name)
+    partials = [caller(_compact(batch), source_name) for batch in batches]
+    final_notes = [_partial_as_note(partial, index) for index, partial in enumerate(partials)]
+    if _dump_len(final_notes) > max_chars:
+        raise GuestPrepError(
+            "The batch briefs are still too large for a final reduce. Refusing to drop a batch."
+        )
+    return caller(_compact(final_notes), source_name)
+
+
+def _model_reduce(payload: list[dict], source_name: str, feedback: str | None) -> dict:
+    user = f"Source file: {source_name}\n\nNotes:\n{json.dumps(payload, ensure_ascii=False)}"
+    if feedback:
+        user += (
+            "\n\nThe previous brief was incomplete: "
+            + feedback
+            + " Use only these notes and fill every gap named above."
+        )
+    return _json_call(REDUCE_SYSTEM, user, schema=BRIEF_SCHEMA)
+
+
+def _partial_as_note(brief: dict, index: int) -> dict:
+    text, refs = _claim_parts(brief)
+    refs = [str(ref) for ref in refs if str(ref).strip()] or [str(index)]
+    return {
+        "index": index,
+        "refs": refs,
+        "claims": [{"text": text, "ref": refs[0]}],
+        "numbers": list(brief.get("numbers") or []),
+        "limits": list(brief.get("limits") or []),
+    }
+
+
+def _claim_parts(brief: dict) -> tuple[str, list]:
+    claim = brief.get("main_claim")
+    if isinstance(claim, dict):
+        refs = claim.get("refs") or claim.get("ref") or []
+        if isinstance(refs, str):
+            refs = [refs]
+        return str(claim.get("text") or ""), list(refs)
+    if isinstance(claim, str):
+        return claim, []
+    return "", []
+
+
+def _dump_len(notes: list[dict]) -> int:
+    return len(json.dumps(_compact(notes), ensure_ascii=False))
 
 
 def stub_map(chunk: Chunk) -> dict:
@@ -182,9 +342,16 @@ class PathName:
         return base.replace("_", " ").replace("-", " ").strip() or "Untitled"
 
 
-def _json_call(system: str, user: str) -> dict:
+def _json_call(system: str, user: str, schema: dict | None = None) -> dict:
     from openai import OpenAI
 
+    if schema is None:
+        response_format: dict = {"type": "json_object"}
+    else:
+        response_format = {
+            "type": "json_schema",
+            "json_schema": {"name": "guestprep_brief", "strict": True, "schema": schema},
+        }
     client = OpenAI()
     last_error: Exception | None = None
     for _ in range(2):
@@ -192,7 +359,7 @@ def _json_call(system: str, user: str) -> dict:
             response = client.chat.completions.create(
                 model=model_name(),
                 temperature=0,
-                response_format={"type": "json_object"},
+                response_format=response_format,
                 messages=[
                     {"role": "system", "content": system},
                     {"role": "user", "content": user},

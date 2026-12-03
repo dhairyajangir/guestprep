@@ -1,4 +1,4 @@
-"""Extract, chunk, map, reduce, then drop any number that is not on its page."""
+"""Extract, chunk, map, reduce, then keep only what the cited page supports."""
 
 import re
 from datetime import datetime
@@ -6,11 +6,12 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from guestprep.chunk import chunk_sections, text_by_ref
+from guestprep.errors import GuestPrepError, IncompleteBrief
 from guestprep.extract import extract_document
-from guestprep.llm import map_all, reduce_notes
+from guestprep.llm import _clip, map_all, reduce_notes
 from guestprep.model import Brief, Note, NumberItem, Section
 from guestprep.settings import use_stub
-from guestprep.verify import number_appears
+from guestprep.verify import number_appears, span_on_page
 
 _IST = ZoneInfo("Asia/Kolkata")
 
@@ -37,16 +38,34 @@ def build_brief(path: str | Path, source_name: str | None = None) -> Brief:
         note["index"] = chunk.index
         note["refs"] = chunk.refs
     draft = reduce_notes(notes, name)
-    return _assemble(
-        draft,
-        usable,
-        source_name=name,
-        doc_title=doc_title,
-        kind=kind,
-        unit_count=unit_count,
-        chunk_count=len(chunks),
-        stub=use_stub(),
-    )
+    try:
+        return _assemble(
+            draft,
+            usable,
+            source_name=name,
+            doc_title=doc_title,
+            kind=kind,
+            unit_count=unit_count,
+            chunk_count=len(chunks),
+            stub=use_stub(),
+        )
+    except IncompleteBrief as missing:
+        draft = reduce_notes(notes, name, feedback=str(missing))
+        try:
+            return _assemble(
+                draft,
+                usable,
+                source_name=name,
+                doc_title=doc_title,
+                kind=kind,
+                unit_count=unit_count,
+                chunk_count=len(chunks),
+                stub=use_stub(),
+            )
+        except IncompleteBrief as again:
+            raise GuestPrepError(
+                "The brief is still incomplete after one retry: " + "; ".join(again.missing) + "."
+            ) from again
 
 
 def _assemble(
@@ -68,16 +87,32 @@ def _assemble(
         title = draft_title
     else:
         title = _clean(doc_title) or filename_title
+    missing: list[str] = []
     claim_text, claim_refs = _parse_claim(draft)
-    claim_cites = _cites(claim_refs, known, kind)
-    if not claim_cites:
-        found = _find_ref(claim_text, sections)
-        if found:
-            claim_cites = [_label(found, kind)]
+    claim_ref = _sourced_claim(claim_text, claim_refs, by_ref)
+    if claim_ref is None:
+        missing.append("a main claim cited to a page that contains it")
+        claim_cites: list[str] = []
+    else:
+        claim_cites = [_label(claim_ref, kind)]
 
     numbers, flagged = _check_numbers(draft.get("numbers") or [], by_ref, kind)
-    limits = _notes(draft.get("limits") or [], known, sections, kind, limit=4)
+    verified = numbers[:5]
+    if len(verified) < 3:
+        missing.append(f"3 to 5 verified numbers (kept {len(verified)})")
+
+    limits = _sourced_limits(draft.get("limits") or [], by_ref, kind)
+    if not limits:
+        missing.append("at least one limit cited to a page that contains it")
+
     questions = _questions(draft.get("questions") or [], known, sections, kind, claim_cites)
+    if len(questions) > 5:
+        questions = questions[:5]
+    if len(questions) != 5:
+        missing.append(f"exactly 5 questions (got {len(questions)})")
+
+    if missing:
+        raise IncompleteBrief(missing)
 
     characters = sum(len(section.text) for section in sections)
     unit_label = "PDF pages" if kind == "PDF" else "sections"
@@ -91,12 +126,12 @@ def _assemble(
         text_units=len(sections),
         chunk_count=chunk_count,
         characters=characters,
-        main_claim=_clip(claim_text, 500) or "No main claim was extracted.",
+        main_claim=_clip(claim_text, 500),
         claim_cites=claim_cites,
-        numbers=numbers[:5],
+        numbers=verified,
         flagged=flagged[:5],
         limits=limits,
-        questions=questions[:5],
+        questions=questions,
         generated=datetime.now(_IST).strftime("%d %b %Y, %H:%M IST"),
     )
 
@@ -134,17 +169,31 @@ def _check_numbers(items, by_ref: dict[str, str], kind: str) -> tuple[list[Numbe
     return kept, flagged
 
 
-def _notes(items, known: set[str], sections: list[Section], kind: str, limit: int) -> list[Note]:
+def _sourced_claim(text: str, refs, by_ref: dict[str, str]) -> str | None:
+    cleaned = _clean(text)
+    if not cleaned:
+        return None
+    known = set(by_ref)
+    for ref in refs:
+        resolved = _resolve_ref(ref, known)
+        if resolved and span_on_page(by_ref[resolved], cleaned):
+            return resolved
+    return None
+
+
+def _sourced_limits(items, by_ref: dict[str, str], kind: str) -> list[Note]:
+    known = set(by_ref)
     notes: list[Note] = []
     for item in items:
         text, ref = _text_and_ref(item)
-        text = _lead(_clip(text, 240))
-        if not text:
+        cleaned = _clean(text)
+        resolved = _resolve_ref(ref, known)
+        if not cleaned or resolved is None:
             continue
-        resolved = _resolve_ref(ref, known) or _find_ref(text, sections)
-        cite = _label(resolved, kind) if resolved else ""
-        notes.append(Note(text=text, cite=cite))
-        if len(notes) >= limit:
+        if not span_on_page(by_ref[resolved], cleaned):
+            continue
+        notes.append(Note(text=_lead(_clip(cleaned, 240)), cite=_label(resolved, kind)))
+        if len(notes) == 4:
             break
     return notes
 
@@ -244,14 +293,6 @@ def _clean(value) -> str:
     if value is None:
         return ""
     return " ".join(str(value).split())
-
-
-def _clip(text: str, limit: int) -> str:
-    text = _clean(text)
-    if len(text) <= limit:
-        return text
-    cut = text[:limit].rsplit(" ", 1)[0]
-    return (cut or text[:limit]).rstrip(".,;:") + "…"
 
 
 def _infer_title(sections: list[Section]) -> str | None:

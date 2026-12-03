@@ -28,6 +28,14 @@ def test_number_appears_only_when_the_figure_is_on_the_page(page, quoted, expect
     assert number_appears(page, quoted) is expected
 
 
+def test_one_does_not_pass_on_a_chapter_label():
+    assert number_appears("Chapter 1 introduces the method.", "1") is False
+    assert number_appears("Figure 2 shows the curve.", "2") is False
+    assert number_appears("See page 12 and Table 3.", "12") is False
+    assert number_appears("Chapter 1 enrolled 40 adults.", "1") is False
+    assert number_appears("Chapter 1 enrolled 40 adults.", "40") is True
+
+
 def test_check_drops_a_number_cited_on_the_wrong_page():
     sections = {
         "1": "The trial enrolled 1,240 adults.",

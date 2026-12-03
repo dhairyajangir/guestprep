@@ -1,6 +1,6 @@
 """Shared records. A section is one PDF page or one EPUB chapter."""
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 
 @dataclass
@@ -56,4 +56,3 @@ class Brief:
     limits: list[Note]
     questions: list[Note]
     generated: str
-    extra: dict = field(default_factory=dict)

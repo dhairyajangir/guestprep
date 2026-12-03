@@ -90,18 +90,16 @@ def test_stub_brief_cites_the_pdf_page_that_holds_the_number(tmp_path, monkeypat
     monkeypatch.setenv("GUESTPREP_STUB", "1")
     path = tmp_path / "study.pdf"
     doc = pymupdf.open()
-    first = doc.new_page()
-    first.insert_text(
-        (72, 72),
-        "The central result of this long opening chapter is that the program changed incomes.",
-    )
-    second = doc.new_page()
-    second.insert_text((72, 72), "The trial enrolled 1,240 adults across six cities.")
-    third = doc.new_page()
-    third.insert_text(
-        (72, 72),
-        "We cannot generalize beyond these clinics, and that limit sits in the middle.",
-    )
+    pages = [
+        "The central result of this long opening chapter is that the program changed incomes for the families in the study.",
+        "The trial enrolled 1,240 adults across six cities in the national sample.",
+        "The mean length of follow-up was 38.6 weeks for the births recorded in this sample.",
+        "The biased class mean was 29.1 students after the survey counted every enrolled person.",
+        "We cannot generalize beyond these clinics, and that limit sits in the middle of the report.",
+    ]
+    for sentence in pages:
+        page = doc.new_page()
+        page.insert_textbox(pymupdf.Rect(72, 72, 540, 720), sentence)
     doc.save(path)
     doc.close()
 
