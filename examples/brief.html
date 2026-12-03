@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Think Stats — GuestPrep</title>
+  <style>:root {
+  --ink: #1c1915;
+  --muted: #5e584e;
+  --rule: #d8d0c3;
+  --paper: #f6f3ec;
+  --flag: #8a3d2f;
+  --sans: &#34;Segoe UI&#34;, Helvetica, Arial, sans-serif;
+  --serif: &#34;Iowan Old Style&#34;, Palatino, &#34;Palatino Linotype&#34;, Georgia, serif;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: #e6e1d6;
+  color: var(--ink);
+  font-family: var(--serif);
+}
+
+a { color: inherit; }
+
+.top, .panel, button, .brand, h2, .meta, .file, input, .note {
+  font-family: var(--sans);
+}
+
+.top {
+  max-width: 8.5in;
+  margin: 0 auto;
+  padding: 16px 8px 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.top button, .panel button {
+  background: var(--ink);
+  color: white;
+  border: 0;
+  padding: 8px 14px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.panel button { padding: 10px 16px; font-size: 15px; }
+.panel button:disabled { opacity: 0.55; cursor: wait; }
+
+.panel {
+  max-width: 36rem;
+  margin: 48px auto;
+  background: white;
+  padding: 32px 28px 28px;
+  box-shadow: 0 10px 30px rgba(40, 30, 10, 0.12);
+}
+
+.panel h1, .sheet h1 {
+  font-family: var(--serif);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.panel h1 { font-size: 32px; line-height: 1.15; margin: 8px 0 12px; }
+.panel .lead { font-family: var(--serif); font-size: 17px; line-height: 1.4; margin: 0 0 8px; }
+.panel ol { margin: 8px 0 18px; padding-left: 1.2em; }
+.panel li { margin: 0 0 4px; font-size: 15px; }
+
+.brand {
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.file {
+  display: block;
+  border: 1px dashed var(--rule);
+  background: var(--paper);
+  padding: 16px;
+  margin: 8px 0 14px;
+}
+
+input[type=&#34;file&#34;] { width: 100%; font-size: 14px; }
+
+.meta { color: var(--muted); font-size: 12px; line-height: 1.4; margin: 14px 0 0; }
+.note { color: var(--muted); font-size: 13px; line-height: 1.4; }
+.flag { color: var(--flag); font-size: 14px; }
+
+.sheet-wrap { padding: 8px 12px 32px; }
+
+.sheet {
+  width: 8.5in;
+  min-height: 11in;
+  margin: 8px auto 0;
+  background: white;
+  padding: 0.55in 0.65in 0.5in;
+  box-shadow: 0 10px 30px rgba(40, 30, 10, 0.12);
+}
+
+.sheet h1 { font-size: 22px; line-height: 1.2; margin: 4px 0 6px; }
+.sheet .meta { margin: 0 0 2px; }
+.sheet h2 {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border-top: 1px solid var(--rule);
+  margin: 11px 0 6px;
+  padding-top: 7px;
+}
+.sheet p, .sheet li { font-size: 13px; line-height: 1.35; margin: 0 0 5px; }
+.sheet ol { margin: 0; padding-left: 1.15em; }
+.sheet li { margin: 0 0 3px; }
+cite {
+  font-style: normal;
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.sheet .flag { font-family: var(--sans); font-size: 11px; margin-top: 2px; }
+.empty { color: var(--muted); }
+
+@media (max-width: 720px) {
+  .panel { margin: 0; padding: 24px 18px 28px; }
+  .sheet-wrap { padding: 0; }
+  .sheet { width: auto; min-height: 0; margin: 0; padding: 22px 16px 28px; box-shadow: none; }
+  .top { padding: 12px 16px 0; }
+}
+
+@media print {
+  body { background: white; }
+  .no-print { display: none !important; }
+  .sheet-wrap { padding: 0; }
+  .sheet {
+    width: auto;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    box-shadow: none;
+  }
+  @page { size: letter; margin: 0.5in 0.62in; }
+}
+</style>
+</head>
+<body>
+  <div class="top no-print">
+    <a href="/">New brief</a>
+    <button type="button" onclick="window.print()">Print</button>
+  </div>
+  <div class="sheet-wrap">
+    <article class="sheet">
+      <p class="brand">GuestPrep</p>
+      <h1>Think Stats</h1>
+      <p class="meta">
+        thinkstats2.pdf
+        · 264 PDF pages
+        · 361,971 characters in 50 chunks, none dropped
+        · 03 Dec 2026, 19:04 IST
+      </p>
+      <p class="meta">
+        Cites are PDF file page numbers.
+        Extracted without a model. Set OPENAI_API_KEY for a written brief. Figures below were checked against the cited page.
+      </p>
+
+      <h2>1. Main claim</h2>
+      <p>
+        The thesis of this book is that data combined with practical methods can answer questions and guide decisions under uncertainty.
+        <cite>p. 21</cite>
+      </p>
+
+      <h2>2. Key numbers</h2>
+      
+        <ol>
+          
+            <li><strong>38.6</strong> — The mean pregnancy length is 38.6 weeks, the standard deviation is 2.7 weeks, which means we should expect deviations of 2-3 weeks to be common. <cite>p. 47</cite></li>
+          
+            <li><strong>29.1</strong> — The mean of the biased distribution is 29.1, almost 25% higher than the actual mean. <cite>p. 57</cite></li>
+          
+            <li><strong>32.7</strong> — So the mean time between births is 32.7 minutes. <cite>p. 80</cite></li>
+          
+            <li><strong>0.53</strong> — Using the median to estimate the mean yields RMSE 0.53, which confirms that ¯x yields lower RMSE, at least for this example. <cite>p. 127</cite></li>
+          
+            <li><strong>0.014</strong> — The mean error was 0.014, about 10 times smaller. <cite>p. 129</cite></li>
+          
+        </ol>
+      
+      
+
+      <h2>3. Limits the authors admit</h2>
+      
+        <ol>
+          
+            <li>Finally, if you ask people how much they weigh, rather than weighing them, the results might not be accurate. <cite>p. 133</cite></li>
+          
+            <li>We used the same data to build and test the model, so the model may not have predictive power on new data. <cite>p. 189</cite></li>
+          
+            <li>Selection bias: People who join a discussion of this question might be interested because their first babies were late. <cite>p. 22</cite></li>
+          
+            <li>To get this part of the distribution right, so it might not be appropriate to use the normal model. <cite>p. 82</cite></li>
+          
+        </ol>
+      
+
+      <h2>4. Questions to ask</h2>
+      
+        <ol>
+          
+            <li>What evidence would make you drop this: The thesis of this book is that data combined with practical methods can answer questions and guide decisions under uncertainty. <cite>p. 21</cite></li>
+          
+            <li>The figure 38.6 is doing a lot of work. What was counted, and what was left out? <cite>p. 47</cite></li>
+          
+            <li>Who is in the evidence, and who is missing? <cite>p. 21</cite></li>
+          
+            <li>The authors admit this: Finally, if you ask people how much they weigh, rather than weighing them, the results might not be accurate. Does the main claim survive it? <cite>p. 133</cite></li>
+          
+            <li>What should a listener not repeat as a fact after this interview? <cite>p. 21</cite></li>
+          
+        </ol>
+      
+    </article>
+  </div>
+</body>
+</html>

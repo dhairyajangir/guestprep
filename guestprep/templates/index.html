@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GuestPrep</title>
+  <style>{{ css }}</style>
+</head>
+<body>
+  <main class="panel">
+    <p class="brand">GuestPrep</p>
+    <h1>One page before the interview</h1>
+    <p class="lead">Upload the guest’s book or paper. You get a single printable page, and every figure is checked against the page it came from.</p>
+    <ol>
+      <li>Main claim</li>
+      <li>3–5 key numbers behind it</li>
+      <li>Limits the authors admit, including buried ones</li>
+      <li>5 questions a smart non-expert would ask</li>
+    </ol>
+    {% if error %}
+      <p class="flag">{{ error }}</p>
+    {% endif %}
+    {% if mode == "needs-key" %}
+      <p class="note">Add <code>OPENAI_API_KEY</code> to a <code>.env</code> file in this directory, then start the server again. See <code>.env.example</code>.</p>
+    {% elif mode == "stub" %}
+      <p class="note">Stub mode is on. The brief is extracted without a model and labeled as such. Numbers are still checked against the cited page.</p>
+    {% endif %}
+    <form method="post" action="/brief" enctype="multipart/form-data" onsubmit="var b=this.querySelector('button'); b.disabled=true; b.textContent='Reading the whole file…';">
+      <label class="file">
+        PDF or EPUB
+        <input type="file" name="upload" accept=".pdf,.epub,application/pdf,application/epub+zip" required>
+      </label>
+      <button type="submit">Make the brief</button>
+    </form>
+    <p class="meta">The whole file is read in chunks. A long book can take a few minutes once a model key is set. Page cites for a PDF are the file’s page numbers, not the printed folio.</p>
+  </main>
+</body>
+</html>
