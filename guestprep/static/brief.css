@@ -1,0 +1,141 @@
+:root {
+  --ink: #1c1915;
+  --muted: #5e584e;
+  --rule: #d8d0c3;
+  --paper: #f6f3ec;
+  --flag: #8a3d2f;
+  --sans: "Segoe UI", Helvetica, Arial, sans-serif;
+  --serif: "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: #e6e1d6;
+  color: var(--ink);
+  font-family: var(--serif);
+}
+
+a { color: inherit; }
+
+.top, .panel, button, .brand, h2, .meta, .file, input, .note {
+  font-family: var(--sans);
+}
+
+.top {
+  max-width: 8.5in;
+  margin: 0 auto;
+  padding: 16px 8px 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.top button, .panel button {
+  background: var(--ink);
+  color: white;
+  border: 0;
+  padding: 8px 14px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.panel button { padding: 10px 16px; font-size: 15px; }
+.panel button:disabled { opacity: 0.55; cursor: wait; }
+
+.panel {
+  max-width: 36rem;
+  margin: 48px auto;
+  background: white;
+  padding: 32px 28px 28px;
+  box-shadow: 0 10px 30px rgba(40, 30, 10, 0.12);
+}
+
+.panel h1, .sheet h1 {
+  font-family: var(--serif);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.panel h1 { font-size: 32px; line-height: 1.15; margin: 8px 0 12px; }
+.panel .lead { font-family: var(--serif); font-size: 17px; line-height: 1.4; margin: 0 0 8px; }
+.panel ol { margin: 8px 0 18px; padding-left: 1.2em; }
+.panel li { margin: 0 0 4px; font-size: 15px; }
+
+.brand {
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.file {
+  display: block;
+  border: 1px dashed var(--rule);
+  background: var(--paper);
+  padding: 16px;
+  margin: 8px 0 14px;
+}
+
+input[type="file"] { width: 100%; font-size: 14px; }
+
+.meta { color: var(--muted); font-size: 12px; line-height: 1.4; margin: 14px 0 0; }
+.note { color: var(--muted); font-size: 13px; line-height: 1.4; }
+.flag { color: var(--flag); font-size: 14px; }
+
+.sheet-wrap { padding: 8px 12px 32px; }
+
+.sheet {
+  width: 8.5in;
+  min-height: 11in;
+  margin: 8px auto 0;
+  background: white;
+  padding: 0.55in 0.65in 0.5in;
+  box-shadow: 0 10px 30px rgba(40, 30, 10, 0.12);
+}
+
+.sheet h1 { font-size: 22px; line-height: 1.2; margin: 4px 0 6px; }
+.sheet .meta { margin: 0 0 2px; }
+.sheet h2 {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border-top: 1px solid var(--rule);
+  margin: 11px 0 6px;
+  padding-top: 7px;
+}
+.sheet p, .sheet li { font-size: 13px; line-height: 1.35; margin: 0 0 5px; }
+.sheet ol { margin: 0; padding-left: 1.15em; }
+.sheet li { margin: 0 0 3px; }
+cite {
+  font-style: normal;
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.sheet .flag { font-family: var(--sans); font-size: 11px; margin-top: 2px; }
+.empty { color: var(--muted); }
+
+@media (max-width: 720px) {
+  .panel { margin: 0; padding: 24px 18px 28px; }
+  .sheet-wrap { padding: 0; }
+  .sheet { width: auto; min-height: 0; margin: 0; padding: 22px 16px 28px; box-shadow: none; }
+  .top { padding: 12px 16px 0; }
+}
+
+@media print {
+  body { background: white; }
+  .no-print { display: none !important; }
+  .sheet-wrap { padding: 0; }
+  .sheet {
+    width: auto;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    box-shadow: none;
+  }
+  @page { size: letter; margin: 0.5in 0.62in; }
+}

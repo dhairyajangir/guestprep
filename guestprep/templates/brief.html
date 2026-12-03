@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ brief.title }} — GuestPrep</title>
+  <style>{{ css }}</style>
+</head>
+<body>
+  <div class="top no-print">
+    <a href="/">New brief</a>
+    <button type="button" onclick="window.print()">Print</button>
+  </div>
+  <div class="sheet-wrap">
+    <article class="sheet">
+      <p class="brand">GuestPrep</p>
+      <h1>{{ brief.title }}</h1>
+      <p class="meta">
+        {{ brief.source_name }}
+        · {{ brief.unit_count }} {{ brief.unit_label }}
+        · {{ "{:,}".format(brief.characters) }} characters in {{ brief.chunk_count }} chunk{% if brief.chunk_count != 1 %}s{% endif %}, none dropped
+        · {{ brief.generated }}
+      </p>
+      <p class="meta">
+        {% if brief.source_kind == "PDF" %}Cites are PDF file page numbers.{% else %}Cites are EPUB sections.{% endif %}
+        {% if brief.stub %}Extracted without a model. Set OPENAI_API_KEY for a written brief. Figures below were checked against the cited page.{% else %}Every figure was checked against the text of the cited page.{% endif %}
+      </p>
+
+      <h2>1. Main claim</h2>
+      <p>
+        {{ brief.main_claim }}
+        {% for cite in brief.claim_cites %}<cite>{{ cite }}</cite>{% if not loop.last %} {% endif %}{% endfor %}
+      </p>
+
+      <h2>2. Key numbers</h2>
+      {% if brief.numbers %}
+        <ol>
+          {% for item in brief.numbers %}
+            <li><strong>{{ item.value }}</strong> — {{ item.point }} <cite>{{ item.cite }}</cite></li>
+          {% endfor %}
+        </ol>
+      {% else %}
+        <p class="empty">No figure survived the page check.</p>
+      {% endif %}
+      {% if brief.flagged %}
+        <p class="flag">
+          Flagged and left off this page:
+          {% for item in brief.flagged %}{{ item.value }} ({{ item.cite }}, {{ item.reason }}){% if not loop.last %}; {% endif %}{% endfor %}.
+        </p>
+      {% endif %}
+
+      <h2>3. Limits the authors admit</h2>
+      {% if brief.limits %}
+        <ol>
+          {% for item in brief.limits %}
+            <li>{{ item.text }}{% if item.cite %} <cite>{{ item.cite }}</cite>{% endif %}</li>
+          {% endfor %}
+        </ol>
+      {% else %}
+        <p class="empty">No admitted limit was extracted.</p>
+      {% endif %}
+
+      <h2>4. Questions to ask</h2>
+      {% if brief.questions %}
+        <ol>
+          {% for item in brief.questions %}
+            <li>{{ item.text }}{% if item.cite %} <cite>{{ item.cite }}</cite>{% endif %}</li>
+          {% endfor %}
+        </ol>
+      {% else %}
+        <p class="empty">No questions were written.</p>
+      {% endif %}
+    </article>
+  </div>
+</body>
+</html>
